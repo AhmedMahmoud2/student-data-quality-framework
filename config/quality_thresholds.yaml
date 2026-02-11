@@ -1,0 +1,242 @@
+# Student Data Quality Framework Configuration
+# ============================================
+# Configure quality SLAs, thresholds, and storage paths
+
+# Storage Configuration
+storage:
+  # Source data location (raw files)
+  source_path: "/mnt/student-data/raw/enrollments/"
+  
+  # Checkpoint location for streaming
+  checkpoint_path: "/mnt/checkpoint/student-quality"
+  
+  # Output storage for pipeline
+  output_path: "/mnt/student-data/processed/"
+
+# Catalog and Schema Configuration
+catalogs:
+  # Unity Catalog name (leave blank for default)
+  catalog_name: "student_data"
+  
+  # Schema names for each layer
+  bronze_schema: "bronze"
+  silver_schema: "silver"
+  gold_schema: "gold"
+  quarantine_schema: "quarantine"
+
+# Quality SLA Thresholds
+quality_sla:
+  # Bronze layer: All records should be ingested
+  bronze_pass_rate: 100
+  
+  # Silver layer: At least 95% should pass structural validation
+  silver_pass_rate: 95
+  
+  # Gold layer: At least 98% should pass business validation
+  gold_pass_rate: 98
+  
+  # Maximum acceptable data loss from bronze to gold
+  max_data_loss_pct: 5.0
+  
+  # Quarantine threshold (if exceeded, alert)
+  max_quarantine_pct: 2.0
+
+# Expectation Thresholds
+expectations:
+  # Warn if pass rate drops below this threshold
+  warn_threshold: 90
+  
+  # Fail pipeline if pass rate drops below this threshold
+  fail_threshold: 80
+  
+  # Enable/disable specific expectation actions
+  enable_warnings: true
+  enable_drops: true
+  enable_failures: true
+
+# Data Validation Rules
+validation_rules:
+  # Student ID validation
+  student_id:
+    format: "^[0-9]{8}$"
+    required: true
+    
+  # Email validation
+  email:
+    format: "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$"
+    required: true
+    
+  # Course code validation
+  course_code:
+    format: "^[A-Z]{4}[0-9]{4}$"
+    required: true
+    
+  # Age validation
+  age:
+    min_value: 16
+    max_value: 100
+    required: true
+    
+  # Tuition fee validation
+  tuition_fee:
+    min_value: 0
+    max_value: 50000
+    required: true
+    
+  # Date validation
+  enrollment_date:
+    min_date: "2010-01-01"
+    max_date: "current_date"
+    required: true
+
+# HESA Compliance Configuration
+hesa:
+  # Valid fee status codes
+  valid_fee_status:
+    - "H"  # Home
+    - "O"  # Overseas
+    - "I"  # Islands
+  
+  # Valid mode of study codes
+  valid_mode_of_study:
+    - "FT"  # Full-time
+    - "PT"  # Part-time
+    - "SW"  # Sandwich
+  
+  # Fee caps by course type
+  fee_caps:
+    undergraduate: 9250
+    postgraduate: 35000
+  
+  # Home fee student must be from GB
+  enforce_home_fee_gb: true
+
+# Data Freshness
+freshness:
+  # Maximum age of data in hours
+  max_age_hours: 24
+  
+  # Warn if data is older than this (hours)
+  warn_age_hours: 12
+  
+  # Enable freshness checks
+  enabled: true
+
+# Pipeline Configuration
+pipeline:
+  # Enable continuous processing
+  continuous: false
+  
+  # Development mode (more verbose logging)
+  development: true
+  
+  # Enable auto-optimization
+  auto_optimize: true
+  
+  # Enable change data feed
+  enable_cdf: true
+  
+  # Partition columns
+  partition_columns:
+    - "enrollment_year"
+
+# Monitoring and Alerting
+monitoring:
+  # Enable quality metrics collection
+  enable_metrics: true
+  
+  # Retention period for metrics (days)
+  metrics_retention_days: 90
+  
+  # Alert on quality threshold breach
+  enable_alerts: true
+  
+  # Email recipients for alerts (comma-separated)
+  alert_recipients: "data-stewards@university.ac.uk"
+  
+  # Slack webhook for alerts (optional)
+  slack_webhook: ""
+
+# Quarantine Management
+quarantine:
+  # Auto-approve exceptions if below this percentage
+  auto_approve_threshold: 0.1
+  
+  # Retention period for quarantine records (days)
+  retention_days: 30
+  
+  # Enable quarantine notifications
+  enable_notifications: true
+
+# Performance Optimization
+performance:
+  # Shuffle partitions for transformations
+  shuffle_partitions: 200
+  
+  # Enable adaptive query execution
+  adaptive_query_execution: true
+  
+  # Cache intermediate results
+  cache_intermediate: false
+  
+  # Z-order columns for optimization
+  zorder_columns:
+    - "student_id"
+    - "enrollment_date"
+
+# Logging
+logging:
+  # Log level (DEBUG, INFO, WARN, ERROR)
+  level: "INFO"
+  
+  # Log to table
+  log_to_table: true
+  
+  # Log table name
+  log_table: "student_data.logs.quality_logs"
+
+# Feature Flags
+features:
+  # Enable primary key validation
+  enable_pk_validation: true
+  
+  # Enable row count reconciliation
+  enable_row_count_check: true
+  
+  # Enable schema evolution
+  enable_schema_evolution: true
+  
+  # Enable data sampling for large datasets
+  enable_sampling: false
+  sampling_fraction: 0.1
+
+# Testing
+testing:
+  # Generate sample data for testing
+  generate_sample_data: true
+  
+  # Number of sample records
+  sample_size: 10000
+  
+  # Inject quality issues for testing (percentage)
+  inject_issues_pct: 0.05
+
+# Environment-Specific Overrides
+environments:
+  development:
+    quality_sla:
+      silver_pass_rate: 90
+      gold_pass_rate: 95
+    pipeline:
+      continuous: false
+      development: true
+  
+  production:
+    quality_sla:
+      silver_pass_rate: 95
+      gold_pass_rate: 98
+    pipeline:
+      continuous: true
+      development: false
+    monitoring:
+      enable_alerts: true
